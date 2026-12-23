@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#080507" />
+  <title>Download — Adbhut Studio (अद्भुत स्टुडिओ)</title>
+  <link rel="manifest" href="../manifest.json" />
+  <link rel="icon" type="image/png" href="../icon-192.png" />
+  <link rel="apple-touch-icon" href="../icon-192.png" />
+  <style>
+    :root {
+      --bg: #080507;
+      --panel: #130b0f;
+      --border: #2c1a22;
+      --accent: #ff2a2a;
+      --text: #f7f4f5;
+      --muted: #a6969d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Devanagari', sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+    .card {
+      width: 100%;
+      max-width: 460px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .head {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .head img {
+      width: 56px;
+      height: 56px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      line-height: 1.15;
+    }
+    .sub {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 2px;
+    }
+    p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 13px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--text);
+      background: #1c1116;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover { border-color: var(--accent); background: #26151d; }
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn.primary:hover { background: #ff4545; }
+    .note {
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .note code {
+      background: var(--bg);
+      padding: 2px 5px;
+      border-radius: 4px;
+      color: var(--text);
+      font-size: 11px;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="head">
+      <img src="../icon-192.png" alt="Adbhut Studio Icon" />
+      <div>
+        <h1>Adbhut Studio</h1>
+        <div class="sub">अद्भुत स्टुडिओ • Silent-Visual 2D Studio</div>
+      </div>
+    </div>
+
+    <p>
+      Zero backend, zero limits, offline-first 2D keyframe animation studio with persistent IndexedDB Asset Vault and 60 FPS smooth playback.
+    </p>
+
+    <div class="actions">
+      <a id="btn-apk" class="btn primary" href="https://github.com/wildcard7972-arch/adbhut-studio/releases/latest/download/adbhut-studio.apk">
+        Download APK (adbhut-studio.apk)
+      </a>
+      <a class="btn" href="../">Open Web Studio / Install PWA</a>
+      <button id="btn-install" class="btn" style="display:none;">Install App / अ‍ॅप इन्स्टॉल करा</button>
+    </div>
+
+    <div class="note">
+      <b>Install on iPad / iPhone:</b> Open the Web Studio in Safari → tap <b>Share</b> → <b>Add to Home Screen</b>.<br />
+      <b>Install APK on Android:</b> Download <code>adbhut-studio.apk</code> above and allow installing from unknown sources if prompted.<br />
+      <b>APK Release Link:</b> <code id="apk-url-display"></code>
+    </div>
+  </main>
+
+  <script>
+    // Auto-resolve GitHub Releases APK link when hosted on github.io
+    const apkBtn = document.getElementById('btn-apk');
+    const urlDisplay = document.getElementById('apk-url-display');
+    const host = location.hostname;
+    if (host.endsWith('.github.io')) {
+      const owner = host.split('.')[0];
+      const segs = location.pathname.split('/').filter(Boolean);
+      const repo = segs.length > 0 && segs[0] !== 'download' ? segs[0] : `${owner}.github.io`;
+      apkBtn.href = `https://github.com/${owner}/${repo}/releases/latest/download/adbhut-studio.apk`;
+    }
+    urlDisplay.textContent = apkBtn.href;
+
+    let deferredPrompt = null;
+    const installBtn = document.getElementById('btn-install');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.style.display = 'flex';
+    });
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBtn.style.display = 'none';
+    });
+  </script>
+</body>
+</html>

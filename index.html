@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#080507" />
+  <meta name="description" content="Adbhut Studio — Lightweight, offline-first, silent-visual 2D animation studio with persistent IndexedDB Asset Vault and 60 FPS keyframe interpolation." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Adbhut Studio" />
+  <title>Adbhut Studio — अद्भुत स्टुडिओ</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <img src="./icon-192.png" alt="Adbhut Studio" />
+        <div class="brand-title">
+          <strong>Adbhut Studio</strong>
+          <span>अद्भुत स्टुडिओ</span>
+        </div>
+      </div>
+
+      <div class="top-group">
+        <select id="scene-select" class="scene-select" aria-label="Select Scene"></select>
+        <button id="btn-add-scene" class="sm" title="Add Scene">+ Scene</button>
+        <button id="btn-rename-scene" class="sm icon-btn" title="Rename Scene">✎</button>
+        <button id="btn-del-scene" class="sm icon-btn danger" title="Delete Scene">✕</button>
+      </div>
+
+      <div class="top-group">
+        <button id="btn-undo" class="sm icon-btn" title="Undo (Ctrl+Z)" disabled>↶</button>
+        <button id="btn-redo" class="sm icon-btn" title="Redo (Ctrl+Y)" disabled>↷</button>
+        <button id="btn-install-pwa" class="sm primary">Install App / अ‍ॅप इन्स्टॉल करा</button>
+        <a href="./download/" class="top-link">APK / Download</a>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <section class="stage-column">
+        <div class="canvas-area">
+          <span class="canvas-badge" id="canvas-status">60 FPS • Silent Visual • KF 1</span>
+          <canvas id="studio-canvas" width="1280" height="720"></canvas>
+          <div class="canvas-empty" id="canvas-empty">
+            <div class="canvas-empty-box">
+              <strong>Empty Stage</strong>
+              <p>Upload your PNG/JPG images in the <b>Vault</b> tab, then tap <b>Use</b> to place them on this keyframe.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- FlipaClip-Style Timeline Bar -->
+        <div class="timeline-bar">
+          <div class="transport-row">
+            <button id="btn-play" class="sm primary" style="min-width: 72px;">▶ Play</button>
+            <button id="btn-loop" class="sm active" title="Loop Playback">Loop</button>
+
+            <div class="scrubber-wrap">
+              <input type="range" id="scrubber" min="0" max="1000" value="0" aria-label="Timeline scrubber" />
+              <span class="time-readout" id="time-readout">0.00 / 1.20s</span>
+            </div>
+
+            <div class="layer-toggles">
+              <button id="toggle-bg" class="sm active" title="Toggle Background Layer">BG</button>
+              <button id="toggle-chars" class="sm active" title="Toggle Characters/Props Layer">Chars</button>
+              <button id="toggle-sb" class="sm active" title="Toggle Storyboard Ref Layer">SB Ref</button>
+              <button id="toggle-onion" class="sm active" title="Toggle Onion Skin">Onion</button>
+            </div>
+          </div>
+
+          <div class="keyframes-row">
+            <div class="kf-strip" id="kf-strip"></div>
+            <div class="kf-actions">
+              <button id="btn-add-kf" class="sm" title="Add Keyframe">+ KF</button>
+              <button id="btn-dup-kf" class="sm" title="Duplicate Keyframe">Dup</button>
+              <button id="btn-del-kf" class="sm danger" title="Delete Keyframe">Del</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Inspector Panel -->
+      <aside class="inspector">
+        <nav class="tab-bar" role="tablist">
+          <button class="tab-btn active" data-tab="vault">Vault</button>
+          <button class="tab-btn" data-tab="transform">Transform</button>
+          <button class="tab-btn" data-tab="motion">Motion</button>
+          <button class="tab-btn" data-tab="export">Export</button>
+        </nav>
+
+        <div class="tab-body">
+          <!-- TAB 1: ASSET VAULT -->
+          <div class="tab-pane active" id="tab-vault">
+            <div class="section">
+              <div class="section-title">
+                <span>Upload Asset (IndexedDB)</span>
+                <span id="vault-count">0 saved</span>
+              </div>
+              <div class="row-nowrap">
+                <select id="upload-type" aria-label="Asset Type">
+                  <option value="character">character</option>
+                  <option value="background">background</option>
+                  <option value="prop">prop</option>
+                  <option value="storyboard">storyboard</option>
+                </select>
+                <button id="btn-upload-asset" class="primary">+ Upload</button>
+                <input id="input-asset-files" class="hidden-input" type="file" accept="image/*" multiple />
+              </div>
+              <p class="muted-note">Stored locally in your browser/device. Reusable across all scenes with zero upload limits.</p>
+            </div>
+
+            <div class="filter-chips" id="vault-filters">
+              <button class="sm active" data-filter="all">All</button>
+              <button class="sm" data-filter="background">BG</button>
+              <button class="sm" data-filter="character">Char</button>
+              <button class="sm" data-filter="prop">Prop</button>
+              <button class="sm" data-filter="storyboard">SB</button>
+            </div>
+
+            <div class="vault-grid" id="vault-grid"></div>
+
+            <div class="section">
+              <div class="section-title"><span>Vault Backup</span></div>
+              <div class="grid-2">
+                <button id="btn-export-vault" class="sm">Backup Vault JSON</button>
+                <button id="btn-import-vault" class="sm">Restore Vault JSON</button>
+              </div>
+              <input id="input-vault-json" class="hidden-input" type="file" accept="application/json,.json" />
+            </div>
+          </div>
+
+          <!-- TAB 2: TRANSFORM & STORYBOARD -->
+          <div class="tab-pane" id="tab-transform">
+            <div class="section">
+              <div class="section-title"><span>Items on Keyframe</span></div>
+              <div id="kf-items-list" style="display:flex;flex-direction:column;gap:5px;"></div>
+            </div>
+
+            <div class="section" id="transform-controls">
+              <div class="section-title">
+                <span id="selected-item-label">Selected Element</span>
+                <button id="btn-remove-item" class="sm danger">Remove</button>
+              </div>
+              <div class="field">
+                <label>Position X <b id="val-x">0</b></label>
+                <input type="range" id="ctrl-x" min="-960" max="960" step="1" value="0" />
+              </div>
+              <div class="field">
+                <label>Position Y <b id="val-y">0</b></label>
+                <input type="range" id="ctrl-y" min="-640" max="640" step="1" value="0" />
+              </div>
+              <div class="field">
+                <label>Scale <b id="val-scale">1.00</b></label>
+                <input type="range" id="ctrl-scale" min="0.1" max="4" step="0.02" value="1" />
+              </div>
+              <div class="field">
+                <label>Rotation (°) <b id="val-rot">0°</b></label>
+                <input type="range" id="ctrl-rot" min="-180" max="180" step="1" value="0" />
+              </div>
+              <div class="field">
+                <label>Opacity <b id="val-opacity">100%</b></label>
+                <input type="range" id="ctrl-opacity" min="0" max="1" step="0.01" value="1" />
+              </div>
+              <div class="row">
+                <button id="btn-flipx" class="sm">Flip X</button>
+                <button id="btn-front" class="sm">Bring Front</button>
+                <button id="btn-back" class="sm">Send Back</button>
+                <button id="btn-dup-item" class="sm">Duplicate</button>
+              </div>
+            </div>
+
+            <div class="section">
+              <div class="section-title">
+                <span>Storyboard Ref (Locked)</span>
+                <button id="btn-sb-vis" class="sm active">Visible</button>
+              </div>
+              <select id="sb-select" aria-label="Storyboard reference image">
+                <option value="">None</option>
+              </select>
+              <div class="field">
+                <label>Ref Opacity <b id="val-sb-opacity">40%</b></label>
+                <input type="range" id="ctrl-sb-opacity" min="0" max="1" step="0.01" value="0.4" />
+              </div>
+              <p class="muted-note">Locked overlay for tracing/alignment. Automatically hidden during PNG/WebM export.</p>
+            </div>
+          </div>
+
+          <!-- TAB 3: MOTION, EASING & CAMERA -->
+          <div class="tab-pane" id="tab-motion">
+            <div class="section">
+              <div class="section-title"><span>Keyframe Timing & Easing</span></div>
+              <div class="field">
+                <label>Duration to Next KF <b id="val-dur">1.2s</b></label>
+                <input type="range" id="ctrl-dur" min="0.1" max="10" step="0.1" value="1.2" />
+              </div>
+              <div class="field">
+                <label>Easing Curve</label>
+                <select id="ctrl-easing">
+                  <option value="ease-in-out">Ease-In-Out</option>
+                  <option value="ease-out">Ease-Out</option>
+                  <option value="ease-in">Ease-In</option>
+                  <option value="linear">Linear</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="section">
+              <div class="section-title">
+                <span>Camera (Keyframed)</span>
+                <button id="btn-cam-reset" class="sm">Reset</button>
+              </div>
+              <div class="field">
+                <label>Pan X <b id="val-camx">0</b></label>
+                <input type="range" id="ctrl-camx" min="-640" max="640" step="2" value="0" />
+              </div>
+              <div class="field">
+                <label>Pan Y <b id="val-camy">0</b></label>
+                <input type="range" id="ctrl-camy" min="-480" max="480" step="2" value="0" />
+              </div>
+              <div class="field">
+                <label>Zoom <b id="val-camzoom">1.00×</b></label>
+                <input type="range" id="ctrl-camzoom" min="0.5" max="3" step="0.02" value="1" />
+              </div>
+              <div class="field">
+                <label>Micro-Shake <b id="val-shake">0px</b></label>
+                <input type="range" id="ctrl-shake" min="0" max="24" step="0.5" value="0" />
+              </div>
+            </div>
+
+            <div class="section">
+              <div class="section-title"><span>Onion Skin</span></div>
+              <div class="row">
+                <button id="btn-onion-prev" class="sm active">Prev (Cyan)</button>
+                <button id="btn-onion-next" class="sm">Next (Red)</button>
+              </div>
+              <div class="field">
+                <label>Ghost Opacity <b id="val-onion-op">30%</b></label>
+                <input type="range" id="ctrl-onion-op" min="0.05" max="0.8" step="0.01" value="0.3" />
+              </div>
+            </div>
+
+            <div class="section">
+              <div class="section-title"><span>Canvas Resolution</span></div>
+              <select id="ctrl-res">
+                <option value="1280x720">1280 × 720 (16:9 HD)</option>
+                <option value="1920x1080">1920 × 1080 (16:9 Full HD)</option>
+                <option value="1080x1920">1080 × 1920 (9:16 Vertical)</option>
+                <option value="1080x1080">1080 × 1080 (1:1 Square)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- TAB 4: EXPORT (VISUAL ONLY) -->
+          <div class="tab-pane" id="tab-export">
+            <div class="section">
+              <div class="section-title"><span>Silent Visual Video (WebM)</span></div>
+              <div class="row-nowrap">
+                <select id="ctrl-export-fps" aria-label="Export FPS">
+                  <option value="60">60 FPS</option>
+                  <option value="30">30 FPS</option>
+                </select>
+                <button id="btn-export-webm" class="primary">Export WebM</button>
+              </div>
+              <div class="progress-bar"><div id="export-progress"></div></div>
+              <p class="muted-note" id="export-status">Ready. Visual-only (no audio track) for Final Cut / LumaFusion.</p>
+            </div>
+
+            <div class="section">
+              <div class="section-title"><span>PNG Frames</span></div>
+              <div class="grid-2">
+                <button id="btn-export-png" class="sm">Current Frame PNG</button>
+                <button id="btn-export-seq" class="sm">All Keyframes PNG</button>
+              </div>
+            </div>
+
+            <div class="section">
+              <div class="section-title"><span>Project Backup (JSON)</span></div>
+              <div class="grid-2">
+                <button id="btn-export-proj" class="sm">Export Project JSON</button>
+                <button id="btn-import-proj" class="sm">Import Project JSON</button>
+              </div>
+              <input id="input-proj-json" class="hidden-input" type="file" accept="application/json,.json" />
+              <button id="btn-new-proj" class="sm danger">Reset / New Project</button>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- iOS / Manual PWA Install Instructions Modal -->
+  <div class="modal-backdrop hidden" id="install-modal">
+    <div class="modal">
+      <h3>Install Adbhut Studio / अ‍ॅप इन्स्टॉल करा</h3>
+      <p>Works offline on Android, iPad, and Desktop with no app store needed.</p>
+      <ol>
+        <li><b>iPad / iPhone (Safari):</b> Tap the <b>Share</b> icon, then choose <b>Add to Home Screen</b>.</li>
+        <li><b>Android (Chrome):</b> Tap the browser menu (⋮), then choose <b>Install App</b> or <b>Add to Home screen</b>.</li>
+        <li><b>Android APK:</b> Open the <a href="./download/" style="color:#ff2a2a;">Download page</a> to grab <code>adbhut-studio.apk</code>.</li>
+      </ol>
+      <button id="btn-close-install-modal" class="primary">Got it</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

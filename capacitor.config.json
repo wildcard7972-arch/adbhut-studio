@@ -1,0 +1,10 @@
+{
+  "appId": "com.adbhut.studio",
+  "appName": "Adbhut Studio",
+  "webDir": "www",
+  "backgroundColor": "#080507",
+  "android": {
+    "backgroundColor": "#080507",
+    "allowMixedContent": false
+  }
+}

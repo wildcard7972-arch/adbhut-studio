@@ -1,0 +1,16 @@
+{
+  "name": "adbhut-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lightweight silent-visual 2D animation studio (PWA + Capacitor Android APK)",
+  "scripts": {
+    "prepare:www": "rm -rf www && mkdir -p www && cp -r index.html styles.css manifest.json service-worker.js icon-192.png icon-512.png js download www/"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}
